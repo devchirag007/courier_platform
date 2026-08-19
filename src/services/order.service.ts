@@ -1,9 +1,13 @@
+import { TtlCache } from "../lib/ttlCache.js";
+import { OrderDoc } from "../models/order.model.js";
 import { orderRepository } from "../repositories/order.repository.js";
 import { trackingEventRepository } from "../repositories/trackingEvent.repository.js";
 import { NormalizedOrderInput } from "../types/courier.types.js";
 import { ConflictError, CourierError, OrderNotFoundError } from "../types/error.types.js";
 import { ORDER_STATUS, TERMINAL_STATUSES } from "../types/order.types.js";
 import { getAdapter } from "./courier/registry.js";
+
+const trackingCache = new TtlCache<OrderDoc>(60_000)
 
 export const createOrder = async (courierPartner: string, payload: NormalizedOrderInput) => {
 
@@ -48,6 +52,13 @@ export const createOrder = async (courierPartner: string, payload: NormalizedOrd
 }
 
 export const trackOrder = async (orderId: string) => {
+
+    const cacheOrder = trackingCache.get(orderId)
+    if (cacheOrder) {
+        console.log("From Cache")
+        return cacheOrder
+    }
+
     const order = await orderRepository.findById(orderId)
     if (!order) throw new OrderNotFoundError(orderId)
 
@@ -64,9 +75,14 @@ export const trackOrder = async (orderId: string) => {
         rawPayload: result.rawResponse,
     })
 
-    return await orderRepository.updateById(orderId, {
+    const trackingOrder = await orderRepository.updateById(orderId, {
         status: result.normalizedStatus,
     })
+
+    console.log("Cache Set")
+    trackingCache.set(orderId, trackingOrder!)
+
+    return trackingOrder
 }
 
 
@@ -91,6 +107,9 @@ export const cancelOrder = async (orderId: string) => {
         rawPayload: result.rawResponse,
     })
 
-    return orderRepository.updateById(orderId, { status: ORDER_STATUS.CANCELLED });
+    const cancelledOrder = await orderRepository.updateById(orderId, { status: ORDER_STATUS.CANCELLED });
+    trackingCache.delete(orderId)
+    console.log("Cache Cleared")
+    return cancelledOrder
 
 }
