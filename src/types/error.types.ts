@@ -46,3 +46,9 @@ export class NotFoundError extends AppError {
         super(`${resource} not found: ${id}`, 404, "NOT_FOUND")
     }
 }
+
+export class AuthError extends AppError {
+    constructor(message: string) {
+        super(message, 409, "AUTH_ERROR")
+    }
+}

@@ -14,6 +14,7 @@ const envSchema = z.object({
     REDIS_HOST: z.string().default("127.0.0.1"),
     REDIS_PORT: z.coerce.number().default(6379),
     BULK_WORKER_CONCURRENCY: z.coerce.number().default(5),
+    JWT_SECRET: z.string().min(1, "JWT_SECRET is required")
 })
 
 const result = envSchema.safeParse(process.env)

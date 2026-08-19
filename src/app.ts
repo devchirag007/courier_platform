@@ -2,6 +2,7 @@ import express from "express"
 import { errorHandler } from "./middlewares/errorHandler.middleware.js"
 import { requestLogger } from "./middlewares/requestLogger.middleware.js"
 import orderRouter from "./routes/order.routes.js"
+import authRouter from "./routes/auth.routes.js"
 
 const app = express()
 
@@ -15,6 +16,7 @@ app.get("/health", (req, res) => {
     })
 })
 
+app.use("/api/v1/auth", authRouter)
 app.use("/api/v1/orders", orderRouter)
 
 app.use(errorHandler)
