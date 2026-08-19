@@ -46,3 +46,9 @@ export class NotFoundError extends AppError {
         super(`${resource} not found: ${id}`, 404, "NOT_FOUND")
     }
 }
+
+export class TooManyRequestsError extends AppError {
+    constructor(message: string) {
+        super(message, 429, "TOO_MANY_REQUESTS")
+    }
+}
