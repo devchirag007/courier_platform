@@ -1,3 +1,4 @@
+import { isDuplicateKeyError } from "../lib/mongo.js";
 import { orderRepository } from "../repositories/order.repository.js";
 import { trackingEventRepository } from "../repositories/trackingEvent.repository.js";
 import { NormalizedOrderInput } from "../types/courier.types.js";
@@ -16,13 +17,22 @@ export const createOrder = async (courierPartner: string, payload: NormalizedOrd
 
     const adapter = getAdapter(courierPartner)
 
-    // reuse the failed order rather than creating a duplicate
-    const order = existing ?? await orderRepository.create({
-        clientOrderId: payload.clientOrderId,
-        courierPartner,
-        status: ORDER_STATUS.PENDING,
-        normalizedPayload: payload,
-    });
+    let order
+    try {
+        // reuse the failed order rather than creating a duplicate
+        order = existing ?? await orderRepository.create({
+            clientOrderId: payload.clientOrderId,
+            courierPartner,
+            status: ORDER_STATUS.PENDING,
+            normalizedPayload: payload,
+        });
+    } catch (err) {
+        if (isDuplicateKeyError(err)) {
+            const winner = await orderRepository.findByClientOrderId(payload.clientOrderId)
+            return { order: winner, created: false }
+        }
+        throw err
+    }
 
     try {
         const result = await adapter.createOrder(payload)

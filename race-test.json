@@ -1,0 +1,28 @@
+{
+    "courierPartner": "mockcourier",
+    "clientOrderId": "RACE-001",
+    "pickupAddress": {
+        "name": "Warehouse Bhopal",
+        "phone": "9876543210",
+        "addressLine": "Plot 14, MP Nagar Zone 2",
+        "city": "Bhopal",
+        "state": "Madhya Pradesh",
+        "pincode": "462011",
+        "email": "warehouse@example.com"
+    },
+    "deliveryAddress": {
+        "name": "Rahul Verma",
+        "phone": "9123456780",
+        "addressLine": "Flat 302, Green Residency, Baner",
+        "city": "Pune",
+        "state": "Maharashtra",
+        "pincode": "411045"
+    },
+    "packageDetails": {
+        "weightKg": 2.5,
+        "length": 30,
+        "width": 20,
+        "height": 15,
+        "declaredValue": 4999
+    }
+}

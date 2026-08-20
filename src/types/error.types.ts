@@ -46,3 +46,9 @@ export class NotFoundError extends AppError {
         super(`${resource} not found: ${id}`, 404, "NOT_FOUND")
     }
 }
+
+export class DuplicateResourceError extends AppError {
+    constructor(message: string, details?: unknown) {
+        super(message, 409, "DUPLICATE_RESOURCE", details)
+    }
+} 
