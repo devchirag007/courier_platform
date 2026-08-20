@@ -1,3 +1,4 @@
+import { Types } from "mongoose"
 import { Order } from "../models/order.model.js"
 import { NormalizedOrderInput } from "../types/courier.types.js"
 import { OrderStatus } from "../types/order.types.js"
@@ -19,6 +20,17 @@ export interface UpdateOrderData {
 }
 
 class OrderRepository {
+
+    find = async (cursor: string | null, limit: number) => {
+
+        const query: any = {}
+
+        if (cursor) {
+            query._id = { $lt: new Types.ObjectId(cursor) }
+        }
+
+        return Order.find(query).sort({ _id: -1 }).limit(limit)
+    }
 
     findByClientOrderId = async (clientOrderId: string) => {
         return Order.findOne({ clientOrderId }).exec()

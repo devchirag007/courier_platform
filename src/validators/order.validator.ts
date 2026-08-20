@@ -31,6 +31,11 @@ export const bulkOrderSchema = z.object({
     orders: z.array(createOrderSchema).min(1, "At least one order is required").max(100, "Maximum 100 orders per batch"),
 }).strict();
 
+export const listOrderSchema = z.object({
+    cursor: z.string().optional(),
+    limit: z.coerce.number().int().min(1).max(100).default(20)
+})
+
 export type BulkOrderBody = z.infer<typeof bulkOrderSchema>;
 
 

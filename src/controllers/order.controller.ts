@@ -1,6 +1,22 @@
 import { NextFunction, Request, Response } from "express";
-import { createOrder, trackOrder, cancelOrder } from "../services/order.service.js";
-import { success } from "zod";
+import { createOrder, trackOrder, cancelOrder, getOrders } from "../services/order.service.js";
+
+
+export const getOrdersHandler = async (req: Request, res: Response, next: NextFunction) => {
+    try {
+        const cursor: string = req.query.cursor as string
+        const limit: number = Number(req.query.limit)
+
+        const data = await getOrders(cursor, limit)
+
+        res.status(200).json({
+            success: true,
+            data
+        })
+    } catch (err) {
+        next(err)
+    }
+}
 
 export const createOrderHandler = async (req: Request, res: Response, next: NextFunction) => {
     try {
@@ -24,6 +40,7 @@ export const trackOrderHandler = async (req: Request, res: Response, next: NextF
         const order = await trackOrder(orderId as string)
 
         res.status(200).json({
+            success: true,
             data: order
         })
 
