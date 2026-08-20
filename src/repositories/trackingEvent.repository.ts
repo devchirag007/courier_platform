@@ -1,4 +1,4 @@
-import { Mongoose } from "mongoose";
+import { ClientSession, Mongoose } from "mongoose";
 import { OrderStatus } from "../types/order.types.js";
 import { TrackingEvent } from "../models/trackingEvent.model.js";
 
@@ -9,11 +9,12 @@ export interface CreateTrackingEventData {
 }
 
 export class TrackingEventRepository {
-    create = (data: CreateTrackingEventData) => {
-        return TrackingEvent.create(data)
+    create = async (data: CreateTrackingEventData, session?: ClientSession) => {
+        const [event] = await TrackingEvent.create([data], { session })
+        return event
     }
 
-    findByOrderId = (orderId: string) => {
+    findByOrderId = async (orderId: string) => {
         return TrackingEvent.find({ orderId }).sort({ occurredAt: -1 }).exec()
     }
 }

@@ -1,3 +1,4 @@
+import { ClientSession } from "mongoose"
 import { Order } from "../models/order.model.js"
 import { NormalizedOrderInput } from "../types/courier.types.js"
 import { OrderStatus } from "../types/order.types.js"
@@ -32,8 +33,8 @@ class OrderRepository {
         return Order.create(order)
     }
 
-    updateById = async (id: string, order: UpdateOrderData) => {
-        return Order.findByIdAndUpdate(id, { $set: order }, { returnDocument: "after", runValidators: true }).exec()
+    updateById = async (id: string, order: UpdateOrderData, session?: ClientSession) => {
+        return Order.findByIdAndUpdate(id, { $set: order }, { returnDocument: "after", runValidators: true, session }).exec()
     }
 
 }

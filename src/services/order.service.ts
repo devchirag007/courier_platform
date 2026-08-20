@@ -1,3 +1,4 @@
+import mongoose from "mongoose";
 import { orderRepository } from "../repositories/order.repository.js";
 import { trackingEventRepository } from "../repositories/trackingEvent.repository.js";
 import { NormalizedOrderInput } from "../types/courier.types.js";
@@ -58,17 +59,22 @@ export const trackOrder = async (orderId: string) => {
     const adapter = getAdapter(order.courierPartner)
     const result = await adapter.trackShipment(order.courierOrderId!, order.awbNumber!)
 
-    await trackingEventRepository.create({
-        orderId: orderId,
-        status: result.normalizedStatus,
-        rawPayload: result.rawResponse,
-    })
+    const session = await mongoose.startSession()
+    try {
+        const updatedOrder = await session.withTransaction(async () => {
+            await trackingEventRepository.create({
+                orderId: orderId,
+                status: result.normalizedStatus,
+                rawPayload: result.rawResponse,
+            }, session)
 
-    return await orderRepository.updateById(orderId, {
-        status: result.normalizedStatus,
-    })
+            return await orderRepository.updateById(orderId, {
+                status: result.normalizedStatus,
+            }, session)
+        })
+        return updatedOrder
+    } finally { await session.endSession() }
 }
-
 
 export const cancelOrder = async (orderId: string) => {
     const order = await orderRepository.findById(orderId)
@@ -85,12 +91,21 @@ export const cancelOrder = async (orderId: string) => {
         throw new CourierError("Courier rejected the cancellation");
     }
 
-    await trackingEventRepository.create({
-        orderId,
-        status: ORDER_STATUS.CANCELLED,
-        rawPayload: result.rawResponse,
-    })
+    const session = await mongoose.startSession()
 
-    return orderRepository.updateById(orderId, { status: ORDER_STATUS.CANCELLED });
+    try {
+        const cancelledOrder = await session.withTransaction(async () => {
+            await trackingEventRepository.create({
+                orderId,
+                status: ORDER_STATUS.CANCELLED,
+                rawPayload: result.rawResponse,
+            }, session)
+            return orderRepository.updateById(orderId, { status: ORDER_STATUS.CANCELLED }, session);
+        })
+        return cancelledOrder
+    } finally {
+        await session.endSession()
+    }
+
 
 }
