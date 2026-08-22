@@ -27,21 +27,31 @@ export const createOrder = async (courierPartner: string, payload: NormalizedOrd
     try {
         const result = await adapter.createOrder(payload)
 
+        const updated = await orderRepository.updateById(order.id, order.__v, {
+            status: ORDER_STATUS.CREATED,
+            courierOrderId: result.courierOrderId,
+            awbNumber: result.awbNumber,
+            courierRequest: result.rawRequest,
+            courierResponse: result.rawResponse,
+        })
+
+        if (!updated) {
+            throw new ConflictError("Order was modified with another requrest, Please try again")
+        }
+
         return {
-            order: await orderRepository.updateById(order.id, {
-                status: ORDER_STATUS.CREATED,
-                courierOrderId: result.courierOrderId,
-                awbNumber: result.awbNumber,
-                courierRequest: result.rawRequest,
-                courierResponse: result.rawResponse,
-            }), created: true
+            order: updated, created: true
         }
     } catch (err: unknown) {
 
-        await orderRepository.updateById(order.id, {
+        const updated = await orderRepository.updateById(order.id, order.__v, {
             status: ORDER_STATUS.FAILED,
             failureReason: err instanceof Error ? err.message : String(err),
         })
+
+        if (!updated) {
+            throw new ConflictError("Order was modified with another requrest, Please try again")
+        }
 
         throw err
     }
@@ -64,9 +74,15 @@ export const trackOrder = async (orderId: string) => {
         rawPayload: result.rawResponse,
     })
 
-    return await orderRepository.updateById(orderId, {
+    const updated = await orderRepository.updateById(orderId, order.__v, {
         status: result.normalizedStatus,
     })
+
+    if (!updated) {
+        throw new ConflictError("Order was modified with another requrest, Please try again")
+    }
+
+    return updated
 }
 
 
@@ -91,6 +107,12 @@ export const cancelOrder = async (orderId: string) => {
         rawPayload: result.rawResponse,
     })
 
-    return orderRepository.updateById(orderId, { status: ORDER_STATUS.CANCELLED });
+    const updated = await orderRepository.updateById(orderId, order.__v, { status: ORDER_STATUS.CANCELLED });
+
+    if (!updated) {
+        throw new ConflictError("Order was modified with another requrest, Please try again")
+    }
+
+    return updated
 
 }

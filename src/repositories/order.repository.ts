@@ -32,9 +32,14 @@ class OrderRepository {
         return Order.create(order)
     }
 
-    updateById = async (id: string, order: UpdateOrderData) => {
-        return Order.findByIdAndUpdate(id, { $set: order }, { returnDocument: "after", runValidators: true }).exec()
+    // updateById = async (id: string, order: UpdateOrderData) => {
+    //     return Order.findByIdAndUpdate(id, { $set: order }, { returnDocument: "after", runValidators: true }).exec()
+    // }
+
+    updateById = async (id: string, exprectedVersion: number, order: UpdateOrderData) => {
+        return Order.findOneAndUpdate({ _id: id, __v: exprectedVersion }, { $set: order, $inc: { __v: 1 } }, { returnDocument: "after", runValidators: true }).exec()
     }
+
 
 }
 
